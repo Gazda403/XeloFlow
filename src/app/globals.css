@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #F4EFEA;
+  --bg-surface: rgba(255, 255, 255, 0.72);
+  --bg-surface-strong: rgba(255, 255, 255, 0.88);
+  --border-glass: rgba(255, 255, 255, 0.85);
+  --border-hairline: rgba(20, 19, 18, 0.08);
+  --text-primary: #141312;
+  --text-secondary: #5C5852;
+  --text-muted: #8A847C;
+  --accent-lime: #D4F268;
+  --accent-lime-ink: #141312;
+  --accent-dark: #141312;
+  --accent-dark-ink: #FAF8F5;
+  --orb-blush: rgba(242, 196, 206, 0.35);
+  --orb-peach: rgba(233, 184, 150, 0.28);
+  --orb-lime: rgba(220, 235, 154, 0.25);
+}
+
+.dark {
+  --bg-canvas: #121110;
+  --bg-surface: rgba(28, 27, 25, 0.74);
+  --bg-surface-strong: rgba(36, 34, 31, 0.88);
+  --border-glass: rgba(255, 255, 255, 0.10);
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --text-primary: #F6F3EE;
+  --text-secondary: #B9B2A8;
+  --text-muted: #7F7970;
+  --accent-lime: #D4F268;
+  --accent-lime-ink: #141312;
+  --accent-dark: #F4EFEA;
+  --accent-dark-ink: #141312;
+  --orb-blush: rgba(242, 196, 206, 0.14);
+  --orb-peach: rgba(233, 184, 150, 0.12);
+  --orb-lime: rgba(212, 242, 104, 0.10);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+body {
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+.font-display {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Luxury light-first editorial glassmorphism card */
+.glass-bento {
+  background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--border-glass);
+  border-radius: 28px;
+  box-shadow: 0 12px 32px rgba(20, 19, 18, 0.06);
+}
+
+.dark .glass-bento {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+.glass-pill {
+  background: var(--bg-surface-strong);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--border-glass);
+}
+
+/* Custom sleek range slider */
+input[type="range"].xelo-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(20, 19, 18, 0.08);
+  outline: none;
+  cursor: pointer;
+}
+
+.dark input[type="range"].xelo-slider {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+input[type="range"].xelo-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #141312;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 3px 10px rgba(20, 19, 18, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.dark input[type="range"].xelo-slider::-webkit-slider-thumb {
+  background: #D4F268;
+  border: 3px solid #141312;
+}
+
+input[type="range"].xelo-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type="range"].xelo-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #141312;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 3px 10px rgba(20, 19, 18, 0.25);
+}
+
+/* Hide scrollbars cleanly in horizontal pills if needed */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
