@@ -3,6 +3,8 @@
 import {
   Crown,
   Download,
+  FileUp,
+  HardDriveDownload,
   Moon,
   MoreHorizontal,
   RotateCcw,
@@ -21,9 +23,15 @@ interface HeaderProps {
   onToggleTheme: () => void;
   isProUnlocked: boolean;
   onToggleProMode: () => void;
+  onExportBackup: () => void;
+  onRestoreBackup: (rawJson: string) => boolean;
 }
 
 const CURRENCIES: CurrencyCode[] = ['USD', 'EUR', 'GBP', 'BAM', 'RSD'];
+
+const SHOW_DEMO_PRO_SWITCH =
+  process.env.NODE_ENV === 'development' ||
+  process.env.NEXT_PUBLIC_ENABLE_DEMO_PRO_SWITCH === 'true';
 
 export function Header({
   currency,
@@ -34,9 +42,13 @@ export function Header({
   onToggleTheme,
   isProUnlocked,
   onToggleProMode,
+  onExportBackup,
+  onRestoreBackup,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [backupNotice, setBackupNotice] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -48,6 +60,21 @@ export function Header({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [menuOpen]);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const ok = onRestoreBackup(text);
+      setBackupNotice(ok ? 'Backup restored!' : 'Invalid XeloFlow backup JSON.');
+      window.setTimeout(() => setBackupNotice(''), 2600);
+    } catch {
+      setBackupNotice('Could not read backup file.');
+      window.setTimeout(() => setBackupNotice(''), 2600);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-40 w-full px-3 pt-3 sm:px-6 sm:pt-4">
@@ -116,7 +143,7 @@ export function Header({
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
-          {/* Navbar Menu (Paid Mode Switch + Mobile Reset/Theme) */}
+          {/* Navbar Menu (Backup JSON + Mobile Reset/Theme + Dev-only Paid Mode Switch) */}
           <div ref={menuRef} className="relative">
             <button
               type="button"
@@ -138,45 +165,83 @@ export function Header({
               )}
             </button>
 
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleFileChange}
+              className="hidden"
+              aria-label="Restore backup JSON file"
+            />
+
             {menuOpen && (
-              <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-2xl border border-black/10 bg-white/95 p-2 shadow-xl backdrop-blur-2xl dark:border-white/15 dark:bg-[#1E1D1B]/95">
-                {/* Test Switch: Paid / Pro Mode */}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isProUnlocked}
-                  onClick={onToggleProMode}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#141312] transition hover:bg-black/5 dark:text-[#F6F3EE] dark:hover:bg-white/10"
-                >
-                  <span className="flex items-center gap-2">
-                    <Crown
-                      className={`h-4 w-4 ${
-                        isProUnlocked
-                          ? 'text-[#141312] dark:text-[#D4F268]'
-                          : 'text-[#8A847C]'
-                      }`}
-                    />
-                    <span>
-                      Paid Mode{' '}
-                      <span className="block text-[10px] font-medium text-[#8A847C]">
-                        {isProUnlocked ? 'Pro features active' : 'Free tier active'}
+              <div className="absolute right-0 mt-2 w-60 origin-top-right rounded-2xl border border-black/10 bg-white/95 p-2 shadow-xl backdrop-blur-2xl dark:border-white/15 dark:bg-[#1E1D1B]/95">
+                {SHOW_DEMO_PRO_SWITCH && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isProUnlocked}
+                    onClick={onToggleProMode}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#141312] transition hover:bg-black/5 dark:text-[#F6F3EE] dark:hover:bg-white/10"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Crown
+                        className={`h-4 w-4 ${
+                          isProUnlocked
+                            ? 'text-[#141312] dark:text-[#D4F268]'
+                            : 'text-[#8A847C]'
+                        }`}
+                      />
+                      <span>
+                        Paid Mode (Dev){' '}
+                        <span className="block text-[10px] font-medium text-[#8A847C]">
+                          {isProUnlocked ? 'Pro features active' : 'Free tier active'}
+                        </span>
                       </span>
                     </span>
-                  </span>
-                  <span
-                    className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                      isProUnlocked
-                        ? 'bg-[#D4F268] ring-1 ring-[#141312]/20'
-                        : 'bg-black/15 dark:bg-white/20'
-                    }`}
-                  >
                     <span
-                      className={`h-5 w-5 rounded-full bg-[#141312] shadow-sm transition-transform ${
-                        isProUnlocked ? 'translate-x-4' : 'translate-x-0'
+                      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                        isProUnlocked
+                          ? 'bg-[#D4F268] ring-1 ring-[#141312]/20'
+                          : 'bg-black/15 dark:bg-white/20'
                       }`}
-                    />
-                  </span>
+                    >
+                      <span
+                        className={`h-5 w-5 rounded-full bg-[#141312] shadow-sm transition-transform ${
+                          isProUnlocked ? 'translate-x-4' : 'translate-x-0'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onExportBackup();
+                    setBackupNotice('Backup JSON downloaded!');
+                    window.setTimeout(() => setBackupNotice(''), 2400);
+                  }}
+                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold text-[#141312] transition hover:bg-black/5 dark:text-[#F6F3EE] dark:hover:bg-white/10"
+                >
+                  <HardDriveDownload className="h-4 w-4 shrink-0" />
+                  <span>Export Backup (.json)</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold text-[#141312] transition hover:bg-black/5 dark:text-[#F6F3EE] dark:hover:bg-white/10"
+                >
+                  <FileUp className="h-4 w-4 shrink-0" />
+                  <span>Restore Backup (.json)</span>
+                </button>
+
+                {backupNotice && (
+                  <p className="px-3 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-[#D4F268]">
+                    {backupNotice}
+                  </p>
+                )}
 
                 <button
                   type="button"
@@ -189,6 +254,7 @@ export function Header({
                   {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                   <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
                 </button>
+
                 <button
                   type="button"
                   onClick={() => {

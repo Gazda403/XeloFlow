@@ -1,0 +1,116 @@
+export const GUMROAD_VERIFY_ENDPOINT = 'https://api.gumroad.com/v2/licenses/verify';
+export const DEFAULT_GUMROAD_PRO_PRODUCT_ID = '6z-NWRfyqO7RCt7VLVZ14A==';
+
+export interface GumroadApiResponse {
+  success?: boolean;
+  uses?: number;
+  message?: string;
+  purchase?: {
+    refunded?: boolean;
+    chargebacked?: boolean;
+    disputed?: boolean;
+    email?: string;
+    created_at?: string;
+  };
+}
+
+export interface VerifyLicenseResult {
+  ok: boolean;
+  status: number;
+  error?: string;
+  uses?: number;
+  preview?: boolean;
+  verifiedAt?: string;
+}
+
+export async function verifyGumroadLicense(
+  rawLicenseKey: string,
+  options?: {
+    productId?: string;
+    previewKey?: string;
+    incrementUsesCount?: boolean;
+    fetchImpl?: typeof fetch;
+  }
+): Promise<VerifyLicenseResult> {
+  const licenseKey = rawLicenseKey.trim();
+  if (!licenseKey) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Please enter your Gumroad license key.',
+    };
+  }
+
+  const previewKey = options?.previewKey?.trim();
+  if (previewKey && licenseKey.toUpperCase() === previewKey.toUpperCase()) {
+    return {
+      ok: true,
+      status: 200,
+      preview: true,
+      verifiedAt: new Date().toISOString(),
+    };
+  }
+
+  const productId = options?.productId?.trim() || DEFAULT_GUMROAD_PRO_PRODUCT_ID;
+  const incrementUses = options?.incrementUsesCount ?? true;
+  const fetchFn = options?.fetchImpl ?? fetch;
+
+  const formBody = new URLSearchParams({
+    product_id: productId,
+    license_key: licenseKey,
+    increment_uses_count: incrementUses ? 'true' : 'false',
+  });
+
+  try {
+    const res = await fetchFn(GUMROAD_VERIFY_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: formBody.toString(),
+      cache: 'no-store',
+    });
+
+    const data = (await res.json()) as GumroadApiResponse;
+
+    if (!res.ok || data.success !== true) {
+      return {
+        ok: false,
+        status: 400,
+        error:
+          data.message ||
+          'License key not found for XeloFlow Pro. Double-check your Gumroad receipt.',
+      };
+    }
+
+    if (data.purchase?.refunded) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'This license key was refunded and is no longer active.',
+      };
+    }
+
+    if (data.purchase?.chargebacked || data.purchase?.disputed) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'This license key is locked due to a payment dispute or chargeback.',
+      };
+    }
+
+    return {
+      ok: true,
+      status: 200,
+      uses: data.uses ?? 1,
+      verifiedAt: new Date().toISOString(),
+    };
+  } catch {
+    return {
+      ok: false,
+      status: 502,
+      error:
+        'Could not reach Gumroad to verify your key. Check your internet connection and try again.',
+    };
+  }
+}

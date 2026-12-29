@@ -16,9 +16,14 @@ import { SmartSplitWizard } from '@/components/SmartSplitWizard';
 import { SplitAllocator } from '@/components/SplitAllocator';
 import { ToolsHub } from '@/components/ToolsHub';
 import { UpsellStrip } from '@/components/UpsellStrip';
+import {
+  exportLocalBackupJson,
+  restoreLocalBackupJson,
+} from '@/lib/backupExport';
 import { BRAND } from '@/lib/brand';
 import { computePlannerSummary, rebalanceSplitRatios } from '@/lib/calculations';
 import { createDefaultPlannerState, createDefaultScenarios } from '@/lib/defaultData';
+import { downloadFile } from '@/lib/icsExport';
 import { generateSmartSplit } from '@/lib/smartSplit';
 import type {
   AppViewTab,
@@ -38,9 +43,7 @@ const ACTIVE_SCENARIO_STORAGE_KEY = 'xeloflow_active_scenario_v1';
 const WISHLIST_STORAGE_KEY = 'xeloflow_wishlist_v1';
 const SUB_DECISIONS_STORAGE_KEY = 'xeloflow_sub_actions_v1';
 const PRO_UNLOCK_STORAGE_KEY = 'xeloflow_pro_v1';
-
-const VALID_PRO_CODE =
-  process.env.NEXT_PUBLIC_PRO_UNLOCK_CODE?.trim().toUpperCase() || 'XELOFLOW-PRO';
+const PRO_LICENSE_STORAGE_KEY = 'xeloflow_pro_license_v1';
 
 const DEFAULT_SMART_PROFILE: SmartSplitProfile = {
   primaryGoal: 'balanced_life',
@@ -253,19 +256,74 @@ export default function HomePage() {
     }
   };
 
-  const handleUnlockWithCode = (rawCode: string): boolean => {
-    const clean = rawCode.trim().toUpperCase();
-    if (!clean) return false;
-    if (clean === VALID_PRO_CODE || clean.startsWith('XELO-')) {
+  const handleVerifyProLicense = async (
+    rawCode: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const licenseKey = rawCode.trim();
+    if (!licenseKey) {
+      return { ok: false, error: 'Please enter your Gumroad license key.' };
+    }
+
+    try {
+      const res = await fetch('/api/gumroad/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ licenseKey }),
+      });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        verifiedAt?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        return {
+          ok: false,
+          error:
+            data.error ||
+            'License key not found for XeloFlow Pro. Double-check your Gumroad receipt.',
+        };
+      }
+
       setIsProUnlocked(true);
       try {
         window.localStorage.setItem(PRO_UNLOCK_STORAGE_KEY, 'true');
+        window.localStorage.setItem(
+          PRO_LICENSE_STORAGE_KEY,
+          JSON.stringify({
+            key: licenseKey,
+            verifiedAt: data.verifiedAt || new Date().toISOString(),
+          })
+        );
       } catch {
-        // Ignore
+        // Ignore storage quota errors
       }
-      return true;
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error:
+          'Could not reach Gumroad to verify your key. Check your internet connection and try again.',
+      };
     }
-    return false;
+  };
+
+  const handleExportBackup = () => {
+    const json = exportLocalBackupJson();
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    downloadFile(
+      json,
+      `xeloflow-backup-${dateStamp}.json`,
+      'application/json;charset=utf-8'
+    );
+  };
+
+  const handleRestoreBackup = (rawJson: string): boolean => {
+    const ok = restoreLocalBackupJson(rawJson);
+    if (!ok) return false;
+    window.location.reload();
+    return true;
   };
 
   const handleToggleProMode = () => {
@@ -377,6 +435,8 @@ export default function HomePage() {
           onToggleTheme={toggleTheme}
           isProUnlocked={isProUnlocked}
           onToggleProMode={handleToggleProMode}
+          onExportBackup={handleExportBackup}
+          onRestoreBackup={handleRestoreBackup}
         />
 
         <main className="mx-auto mt-4 w-full max-w-6xl space-y-5 px-3.5 sm:mt-6 sm:space-y-6 sm:px-6">
@@ -619,7 +679,7 @@ export default function HomePage() {
           currency={state.currency}
           summary={summary}
           isProUnlocked={isProUnlocked}
-          onUnlockWithCode={handleUnlockWithCode}
+          onUnlockWithCode={handleVerifyProLicense}
           onClose={() => setModalState((prev) => ({ ...prev, open: false }))}
         />
       </div>

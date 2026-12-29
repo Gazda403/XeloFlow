@@ -25,6 +25,11 @@ import {
   getGoogleCalendarUrl,
 } from '../icsExport.ts';
 import { buildSnapshotTsv, exportFullCsv } from '../sheetsExport.ts';
+import {
+  DEFAULT_GUMROAD_PRO_PRODUCT_ID,
+  verifyGumroadLicense,
+} from '../gumroadVerify.ts';
+import { buildBackupPayload, parseAndRestoreBackupJson } from '../backupExport.ts';
 
 test('getDaysUntilPayday enforces minimum of 1 day', () => {
   const ref = new Date(2026, 11, 27); // Dec 27, 2026
@@ -255,4 +260,87 @@ test('icsExport and sheetsExport produce valid RFC 5545 calendar, Google URL, TS
   assert.ok(csv.includes('SECTION 2: BILLS & SUBSCRIPTION ANNUAL DRAINS'));
   assert.ok(csv.includes('SECTION 3: DEBTS'));
   assert.ok(csv.includes('SECTION 4: SINKING FUNDS'));
+});
+
+test('verifyGumroadLicense sends form-urlencoded payload and rejects refunded, chargebacked, invalid, or failed requests', async () => {
+  let capturedUrl = '';
+  let capturedContentType = '';
+  let capturedBody = '';
+
+  const okRes = await verifyGumroadLicense('LICENSE-1234', {
+    fetchImpl: (async (url, init) => {
+      capturedUrl = String(url);
+      capturedContentType =
+        (init?.headers as Record<string, string>)['Content-Type'] ?? '';
+      capturedBody = String(init?.body ?? '');
+      return new Response(
+        JSON.stringify({
+          success: true,
+          uses: 1,
+          purchase: { refunded: false, chargebacked: false },
+        }),
+        { status: 200 }
+      );
+    }) as typeof fetch,
+  });
+
+  assert.equal(okRes.ok, true);
+  assert.equal(capturedUrl, 'https://api.gumroad.com/v2/licenses/verify');
+  assert.equal(capturedContentType, 'application/x-www-form-urlencoded');
+  const params = new URLSearchParams(capturedBody);
+  assert.equal(params.get('product_id'), DEFAULT_GUMROAD_PRO_PRODUCT_ID);
+  assert.equal(params.get('license_key'), 'LICENSE-1234');
+  assert.equal(params.get('increment_uses_count'), 'true');
+
+  const refundedRes = await verifyGumroadLicense('REFUNDED-KEY', {
+    fetchImpl: (async () =>
+      new Response(
+        JSON.stringify({ success: true, purchase: { refunded: true } }),
+        { status: 200 }
+      )) as typeof fetch,
+  });
+  assert.equal(refundedRes.ok, false);
+  assert.equal(refundedRes.status, 403);
+  assert.ok(refundedRes.error?.toLowerCase().includes('refunded'));
+
+  const chargebackRes = await verifyGumroadLicense('CB-KEY', {
+    fetchImpl: (async () =>
+      new Response(
+        JSON.stringify({ success: true, purchase: { chargebacked: true } }),
+        { status: 200 }
+      )) as typeof fetch,
+  });
+  assert.equal(chargebackRes.ok, false);
+  assert.equal(chargebackRes.status, 403);
+
+  const invalidRes = await verifyGumroadLicense('BAD-KEY', {
+    fetchImpl: (async () =>
+      new Response(JSON.stringify({ success: false }), { status: 404 })) as typeof fetch,
+  });
+  assert.equal(invalidRes.ok, false);
+  assert.equal(invalidRes.status, 400);
+
+  const networkErrRes = await verifyGumroadLicense('NET-KEY', {
+    fetchImpl: (async () => {
+      throw new Error('Network down');
+    }) as typeof fetch,
+  });
+  assert.equal(networkErrRes.ok, false);
+  assert.equal(networkErrRes.status, 502);
+});
+
+test('backupExport builds and restores XeloFlow JSON snapshot safely', () => {
+  const store = new Map<string, string>([
+    ['xeloflow_planner_v1', '{"paycheckAmount":3150}'],
+    ['xeloflow_pro_v1', 'true'],
+  ]);
+  const payload = buildBackupPayload((k) => store.get(k) ?? null);
+  const raw = JSON.stringify(payload);
+
+  const restored = new Map<string, string>();
+  const ok = parseAndRestoreBackupJson(raw, (k, v) => restored.set(k, v));
+  assert.equal(ok, true);
+  assert.equal(restored.get('xeloflow_planner_v1'), '{"paycheckAmount":3150}');
+  assert.equal(restored.get('xeloflow_pro_v1'), 'true');
+  assert.equal(parseAndRestoreBackupJson('{"invalid":true}', () => {}), false);
 });

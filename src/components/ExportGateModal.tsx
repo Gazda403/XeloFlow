@@ -1,6 +1,15 @@
 'use client';
 
-import { ArrowUpRight, Check, FileText, KeyRound, Lock, Sparkles, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Check,
+  FileText,
+  KeyRound,
+  Loader2,
+  Lock,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BRAND, GUMROAD_LINKS } from '@/lib/brand';
 import type { PlannerSummary } from '@/lib/calculations';
@@ -13,7 +22,7 @@ interface ExportGateModalProps {
   currency: CurrencyCode;
   summary: PlannerSummary;
   isProUnlocked: boolean;
-  onUnlockWithCode: (code: string) => boolean;
+  onUnlockWithCode: (code: string) => Promise<{ ok: boolean; error?: string }>;
   onClose: () => void;
 }
 
@@ -28,10 +37,12 @@ export function ExportGateModal({
 }: ExportGateModalProps) {
   const [licenseInput, setLicenseInput] = useState('');
   const [licenseError, setLicenseError] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setLicenseError('');
+    setIsVerifying(false);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -41,15 +52,23 @@ export function ExportGateModal({
 
   if (!isOpen) return null;
 
-  const handleUnlockSubmit = (e: React.FormEvent) => {
+  const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = onUnlockWithCode(licenseInput.trim());
-    if (ok) {
+    if (isVerifying) return;
+    setIsVerifying(true);
+    setLicenseError('');
+
+    const result = await onUnlockWithCode(licenseInput.trim());
+    setIsVerifying(false);
+
+    if (result.ok) {
       setLicenseError('');
       setLicenseInput('');
       onClose();
     } else {
-      setLicenseError('Invalid license code. Check your Gumroad receipt.');
+      setLicenseError(
+        result.error || 'Invalid license key. Check your Gumroad receipt.'
+      );
     }
   };
 
@@ -69,7 +88,7 @@ export function ExportGateModal({
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D4F268] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#141312]">
             <Sparkles className="h-3.5 w-3.5" />
-            {BRAND.name} Pro Pack
+            {BRAND.name} Pro Unlock · $29
           </span>
           <button
             type="button"
@@ -96,7 +115,7 @@ export function ExportGateModal({
         <p className="mt-1.5 text-sm text-[#5C5852] dark:text-[#B9B2A8]">
           {isProUnlocked
             ? 'Your Pro Pack is active! Print or save your clean 1-page paycheck plan directly to PDF.'
-            : 'Unlock Sinking Fund Splitter, Subscription Kill-Switch Scripts, Emergency Runway, Raise Reality Check, Payday Checklist, and printable PDF export.'}
+            : 'Unlock Sinking Fund Splitter, Subscription Kill-Switch Scripts, Emergency Runway, Raise Reality Check, Payday Checklist, full .ics/.csv exports, and printable PDF.'}
         </p>
 
         {/* Preview Sheet */}
@@ -183,7 +202,7 @@ export function ExportGateModal({
                 className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#141312] px-5 text-sm font-bold text-[#D4F268] shadow-md transition hover:bg-[#2A2826] active:scale-[0.98] dark:bg-[#D4F268] dark:text-[#141312]"
               >
                 <FileText className="h-4 w-4" />
-                <span>Unlock Pro on Gumroad</span>
+                <span>Unlock Pro on Gumroad ($29)</span>
                 <ArrowUpRight className="h-4 w-4" />
               </a>
               <button
@@ -195,30 +214,51 @@ export function ExportGateModal({
               </button>
             </div>
 
-            {/* Gumroad License Key Unlock */}
-            <form onSubmit={handleUnlockSubmit} className="mt-4 border-t border-black/8 pt-4 dark:border-white/10">
-              <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8A847C]">
+            {/* Gumroad License Key Verification */}
+            <form
+              onSubmit={handleUnlockSubmit}
+              className="mt-4 border-t border-black/8 pt-4 dark:border-white/10"
+            >
+              <label
+                htmlFor="gumroad-license-input"
+                className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8A847C]"
+              >
                 <KeyRound className="h-3 w-3" />
-                <span>Already have a Gumroad Pro key? Enter it to unlock:</span>
+                <span>Already have a Gumroad Pro key? Enter it to verify &amp; unlock:</span>
               </label>
               <div className="mt-2 flex gap-2">
                 <input
+                  id="gumroad-license-input"
                   type="text"
                   value={licenseInput}
+                  disabled={isVerifying}
                   onChange={(e) => setLicenseInput(e.target.value)}
-                  placeholder="Enter license key"
-                  className="h-10 flex-1 rounded-full border border-black/12 bg-white px-3.5 text-xs font-semibold text-[#141312] outline-none dark:border-white/15 dark:bg-white/5 dark:text-white"
+                  placeholder="Enter Gumroad license key"
+                  className="h-10 flex-1 rounded-full border border-black/12 bg-white px-3.5 text-xs font-semibold text-[#141312] outline-none disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-white"
                 />
                 <button
                   type="submit"
-                  className="inline-flex h-10 items-center gap-1 rounded-full bg-[#D4F268] px-4 text-xs font-bold text-[#141312] transition hover:brightness-95"
+                  disabled={isVerifying}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#D4F268] px-4 text-xs font-bold text-[#141312] transition hover:brightness-95 disabled:opacity-60"
                 >
-                  <Check className="h-3.5 w-3.5" />
-                  <span>Unlock</span>
+                  {isVerifying ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Verifying...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Unlock</span>
+                    </>
+                  )}
                 </button>
               </div>
               {licenseError && (
-                <p className="mt-1.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
+                <p
+                  role="alert"
+                  className="mt-1.5 text-[11px] font-semibold text-red-600 dark:text-red-400"
+                >
                   {licenseError}
                 </p>
               )}
