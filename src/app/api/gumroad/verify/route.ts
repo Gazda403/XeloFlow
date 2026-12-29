@@ -14,6 +14,9 @@ export async function POST(request: Request) {
 
   const result = await verifyGumroadLicense(body.licenseKey ?? '', {
     productId: process.env.GUMROAD_PRO_PRODUCT_ID,
+    extraProductIds: process.env.GUMROAD_BUNDLE_PRODUCT_ID
+      ? [process.env.GUMROAD_BUNDLE_PRODUCT_ID]
+      : [],
     previewKey: process.env.PRO_PREVIEW_KEY,
     incrementUsesCount: true,
   });

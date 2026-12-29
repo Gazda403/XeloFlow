@@ -327,6 +327,29 @@ test('verifyGumroadLicense sends form-urlencoded payload and rejects refunded, c
   });
   assert.equal(networkErrRes.ok, false);
   assert.equal(networkErrRes.status, 502);
+
+  const triedProductIds: string[] = [];
+  const bundleFallbackRes = await verifyGumroadLicense('BUNDLE-KEY', {
+    productId: DEFAULT_GUMROAD_PRO_PRODUCT_ID,
+    extraProductIds: ['BUNDLE-PROD-ID-123'],
+    fetchImpl: (async (_url, init) => {
+      const p = new URLSearchParams(String(init?.body ?? ''));
+      const pid = p.get('product_id') ?? '';
+      triedProductIds.push(pid);
+      if (pid === 'BUNDLE-PROD-ID-123') {
+        return new Response(
+          JSON.stringify({ success: true, purchase: { refunded: false } }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ success: false }), { status: 404 });
+    }) as typeof fetch,
+  });
+  assert.equal(bundleFallbackRes.ok, true);
+  assert.deepEqual(triedProductIds, [
+    DEFAULT_GUMROAD_PRO_PRODUCT_ID,
+    'BUNDLE-PROD-ID-123',
+  ]);
 });
 
 test('backupExport builds and restores XeloFlow JSON snapshot safely', () => {
