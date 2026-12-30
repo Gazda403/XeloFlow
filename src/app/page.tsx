@@ -11,6 +11,7 @@ import { ImpulseCheckBar } from '@/components/ImpulseCheckBar';
 import { KpiSummaryStrip } from '@/components/KpiSummaryStrip';
 import { MobileDock } from '@/components/MobileDock';
 import { PaycheckInputs } from '@/components/PaycheckInputs';
+import { PrintPaycheckSheet } from '@/components/PrintPaycheckSheet';
 import { ScenarioBar } from '@/components/ScenarioBar';
 import { SmartSplitWizard } from '@/components/SmartSplitWizard';
 import { SplitAllocator } from '@/components/SplitAllocator';
@@ -425,7 +426,8 @@ export default function HomePage() {
 
   return (
     <LazyMotion features={domAnimation}>
-      <div id="top" className="min-h-screen w-full overflow-x-clip pb-28 md:pb-16">
+      <PrintPaycheckSheet state={state} summary={summary} />
+      <div id="top" className="min-h-screen w-full overflow-x-clip pb-28 print:hidden md:pb-16">
         <Header
           currency={state.currency}
           onCurrencyChange={(currency) => setState((prev) => ({ ...prev, currency }))}

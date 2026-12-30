@@ -139,3 +139,21 @@ input[type="range"].xelo-slider::-moz-range-thumb {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@page {
+  size: letter;
+  margin: 0.45in;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #141312 !important;
+  }
+}
