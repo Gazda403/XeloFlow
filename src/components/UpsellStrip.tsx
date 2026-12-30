@@ -22,6 +22,7 @@ interface UpsellStripProps {
   state: PlannerState;
   summary: PlannerSummary;
   isProUnlocked: boolean;
+  isGuideUnlocked: boolean;
   onOpenExportModal: (mode: 'pdf' | 'forecast') => void;
 }
 
@@ -60,9 +61,13 @@ export function UpsellStrip({
   state,
   summary,
   isProUnlocked,
+  isGuideUnlocked,
   onOpenExportModal,
 }: UpsellStripProps) {
   const [copied, setCopied] = useState(false);
+
+  const guidePortalUrl =
+    process.env.NEXT_PUBLIC_GUIDE_PORTAL_URL || 'https://tfp-blue.vercel.app';
 
   const handleCopy = async () => {
     const text = buildClipboardSummary(state, summary, state.currency);
@@ -148,6 +153,109 @@ export function UpsellStrip({
         </div>
       </section>
 
+      {/* Contextual Comparison Strip right after Lock in This Paycheck Plan (before Calendar/Sheets bridges) */}
+      {!(isProUnlocked && isGuideUnlocked) && (
+        <section
+          aria-label="Upgrade options"
+          className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2"
+        >
+          {!isProUnlocked && (
+            <a
+              href={GUMROAD_LINKS.proExport}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-3 rounded-[22px] border border-black/10 bg-white/75 px-4 py-3.5 transition hover:border-black/20 hover:bg-white dark:border-white/10 dark:bg-white/[0.05] dark:hover:bg-white/[0.08]"
+            >
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C5852] dark:text-[#B9B2A8]">
+                  Cockpit Add-On
+                </span>
+                <p className="truncate text-sm font-bold text-[#141312] dark:text-[#F6F3EE]">
+                  XeloFlow Pro Unlock · $29
+                </p>
+                <p className="truncate text-[11px] text-[#5C5852] dark:text-[#B9B2A8]">
+                  5 Pro tools, printable PDF &amp; full .ics/.csv exports
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#141312] px-3.5 py-2 text-xs font-bold text-[#D4F268] dark:bg-[#D4F268] dark:text-[#141312]">
+                <span>$29</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </a>
+          )}
+
+          {isProUnlocked && !isGuideUnlocked && (
+            <div className="flex items-center justify-between gap-3 rounded-[22px] border border-emerald-500/25 bg-emerald-500/10 px-4 py-3.5 dark:border-[#D4F268]/25 dark:bg-[#D4F268]/10">
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-[#D4F268]">
+                  Active License
+                </span>
+                <p className="truncate text-sm font-bold text-[#141312] dark:text-[#F6F3EE]">
+                  XeloFlow Pro Unlocked
+                </p>
+                <p className="truncate text-[11px] text-[#5C5852] dark:text-[#B9B2A8]">
+                  All 5 Pro tools, full .ics/.csv &amp; PDF exports ready
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D4F268] px-3 py-1.5 text-[11px] font-extrabold text-[#141312]">
+                <Check className="h-3 w-3" />
+                <span>Owned</span>
+              </span>
+            </div>
+          )}
+
+          {!isProUnlocked && !isGuideUnlocked ? (
+            <a
+              href={GUMROAD_LINKS.templateBundle}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-3 rounded-[22px] border border-black/15 bg-[#141312] px-4 py-3.5 text-white transition hover:bg-[#1E1C1A]"
+            >
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#D4F268]">
+                  Best Value · Save $33
+                </span>
+                <p className="truncate text-sm font-bold text-white">
+                  Complete Reset Bundle · $59
+                </p>
+                <p className="truncate text-[11px] text-white/70">
+                  Pro ($29) + $24 Debt PDF + $39 Wealth Guide
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D4F268] px-3.5 py-2 text-xs font-extrabold text-[#141312]">
+                <span>$59</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </a>
+          ) : (
+            !isGuideUnlocked && (
+              <a
+                href={GUMROAD_LINKS.incomeGuide}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-3 rounded-[22px] border border-black/15 bg-[#141312] px-4 py-3.5 text-white transition hover:bg-[#1E1C1A]"
+              >
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#D4F268]">
+                    Next Step · 4-Track Guide
+                  </span>
+                  <p className="truncate text-sm font-bold text-white">
+                    Income &amp; Wealth Playbook · $39
+                  </p>
+                  <p className="truncate text-[11px] text-white/70">
+                    16 modules, script vault &amp; extra $500–$1k/mo math
+                  </p>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D4F268] px-3.5 py-2 text-xs font-extrabold text-[#141312]">
+                  <span>$39</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </span>
+              </a>
+            )
+          )}
+        </section>
+      )}
+
       {/* Section C2: Calendar Sync & Google Sheets / Excel Bridge */}
       <IntegrationsPanel
         state={state}
@@ -156,8 +264,8 @@ export function UpsellStrip({
         onOpenProGate={() => onOpenExportModal('pdf')}
       />
 
-      {/* Section D: Contextual Upsell Strip */}
-      <section aria-label="Recommended Cashflow Toolkits">
+      {/* Section D: Compact Recap Offer Strip */}
+      <section id="section-offers" aria-label="Recommended Cashflow Toolkits" className="scroll-mt-24">
         <div className="mb-3 flex items-center justify-between px-1">
           <h3 className="font-display text-lg font-bold text-[#141312] dark:text-[#F6F3EE]">
             Go Beyond This Paycheck
@@ -168,86 +276,86 @@ export function UpsellStrip({
         </div>
 
         <div
-          className={`grid min-w-0 grid-cols-1 gap-4 ${
+          className={`grid min-w-0 grid-cols-1 gap-3 ${
             showPartner ? 'md:grid-cols-3' : 'md:grid-cols-2'
           }`}
         >
-          {/* Card 1: $24 PDF Playbook */}
-          <a
-            href={GUMROAD_LINKS.playbook}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="glass-bento group flex flex-col justify-between overflow-hidden p-5 transition hover:-translate-y-0.5 hover:shadow-lg"
-          >
-            <div>
-              <div className="relative mb-4 h-36 w-full overflow-hidden rounded-[20px] bg-[#F4EFEA]">
-                <img
-                  src="/images/playbook-sculpt.jpg"
-                  alt="2027 No-Spend & Debt-Reset Playbook editorial illustration"
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                />
-                <span className="absolute top-3 left-3 rounded-full bg-[#141312]/90 px-3 py-1 text-[11px] font-bold text-[#D4F268] backdrop-blur-md">
-                  $24 · PDF Playbook
-                </span>
+          {/* Card 1: Compact $24 PDF Playbook Row */}
+          {!(isProUnlocked && isGuideUnlocked) && (
+            <a
+              id="offer-playbook"
+              href={GUMROAD_LINKS.playbook}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="glass-bento group flex items-center justify-between gap-3.5 p-3.5 transition hover:-translate-y-0.5 hover:shadow-lg sm:p-4"
+            >
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#F4EFEA] sm:h-16 sm:w-16">
+                  <img
+                    src="/images/playbook-sculpt.jpg"
+                    alt="2027 No-Spend & Debt-Reset Playbook editorial illustration"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#5C5852] dark:text-[#B9B2A8]">
+                    <BookOpen className="h-3 w-3 shrink-0" />
+                    <span>20-Page PDF + Scripts</span>
+                  </span>
+                  <h4 className="font-display truncate text-sm font-bold text-[#141312] dark:text-[#F6F3EE] sm:text-base">
+                    2027 No-Spend &amp; Debt-Reset Playbook
+                  </h4>
+                  <p className="truncate text-[11px] text-[#5C5852] dark:text-[#B9B2A8]">
+                    Bill negotiation scripts, drain tables &amp; 30-day reset.
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#5C5852] dark:text-[#B9B2A8]">
-                <BookOpen className="h-3.5 w-3.5" />
-                <span>20-Page Printable Zine + Scripts</span>
-              </div>
-              <h4 className="font-display mt-1.5 text-lg font-bold text-[#141312] dark:text-[#F6F3EE]">
-                The 2027 No-Spend &amp; Debt-Reset Playbook
-              </h4>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#5C5852] dark:text-[#B9B2A8]">
-                Word-for-word bill negotiation scripts, annual drain audit tables, and a 30-day impulse-spending reset manual.
-              </p>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between border-t border-black/6 pt-3 text-xs font-bold text-[#141312] dark:border-white/10 dark:text-[#D4F268]">
-              <span>Get the $24 PDF on Gumroad</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#141312] text-white transition group-hover:bg-[#D4F268] group-hover:text-[#141312]">
-                <ArrowUpRight className="h-4 w-4" />
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#141312] px-3.5 py-2 text-xs font-extrabold text-[#D4F268] transition group-hover:bg-[#D4F268] group-hover:text-[#141312]">
+                <span>$24</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
-            </div>
-          </a>
+            </a>
+          )}
 
-          {/* Card 2: $39 XeloFlow Income & Wealth Playbook (Interactive Guide) */}
+          {/* Card 2: Compact $39 Interactive Guide Row (Swaps to Open Guide if owned) */}
           <a
-            href={GUMROAD_LINKS.incomeGuide}
+            id="offer-guide"
+            href={isGuideUnlocked ? guidePortalUrl : GUMROAD_LINKS.incomeGuide}
             target="_blank"
             rel="noopener noreferrer"
-            className="glass-bento group flex flex-col justify-between overflow-hidden p-5 transition hover:-translate-y-0.5 hover:shadow-lg"
+            className="glass-bento group flex items-center justify-between gap-3.5 p-3.5 transition hover:-translate-y-0.5 hover:shadow-lg sm:p-4"
           >
-            <div>
-              <div className="relative mb-4 h-36 w-full overflow-hidden rounded-[20px] bg-[#22201E]">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#22201E] sm:h-16 sm:w-16">
                 <img
                   src="/images/money-os-mockup.jpg"
                   alt="XeloFlow Income and Wealth Playbook Interactive Guide mockup"
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />
-                <span className="absolute top-3 left-3 rounded-full bg-[#D4F268] px-3 py-1 text-[11px] font-bold text-[#141312]">
-                  $39 · Interactive Guide
+              </div>
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#5C5852] dark:text-[#B9B2A8]">
+                  <FileSpreadsheet className="h-3 w-3 shrink-0 text-[#141312] dark:text-[#D4F268]" />
+                  <span>
+                    {isGuideUnlocked ? 'Unlocked · 4-Track Portal' : '4-Track Portal · 16 Modules'}
+                  </span>
                 </span>
+                <h4 className="font-display truncate text-sm font-bold text-[#141312] dark:text-[#F6F3EE] sm:text-base">
+                  XeloFlow Income &amp; Wealth Playbook
+                </h4>
+                <p className="truncate text-[11px] text-[#5C5852] dark:text-[#B9B2A8]">
+                  {isGuideUnlocked
+                    ? 'Open your interactive portal, scripts & calculators.'
+                    : 'Earn +$500–$1k/mo with calculators & script vault.'}
+                </p>
               </div>
-
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#5C5852] dark:text-[#B9B2A8]">
-                <FileSpreadsheet className="h-3.5 w-3.5 text-[#141312] dark:text-[#D4F268]" />
-                <span>4-Track Portal · 16 Modules · Calculators</span>
-              </div>
-              <h4 className="font-display mt-1.5 text-lg font-bold text-[#141312] dark:text-[#F6F3EE]">
-                XeloFlow Income &amp; Wealth Playbook
-              </h4>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#5C5852] dark:text-[#B9B2A8]">
-                Grounded 4-track web guide on earning your first extra $500–$1,000/mo, script vault, reverse-calculator &amp; surplus routing.
-              </p>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-black/6 pt-3 text-xs font-bold text-[#141312] dark:border-white/10 dark:text-[#D4F268]">
-              <span>Get the $39 Guide on Gumroad</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#141312] text-white transition group-hover:bg-[#D4F268] group-hover:text-[#141312]">
-                <ArrowUpRight className="h-4 w-4" />
-              </span>
-            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D4F268] px-3.5 py-2 text-xs font-extrabold text-[#141312] transition group-hover:brightness-95">
+              <span>{isGuideUnlocked ? 'Open' : '$39'}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </span>
           </a>
 
           {/* Card 3: Conditional Future Partner Slot */}
@@ -256,60 +364,143 @@ export function UpsellStrip({
               href={GUMROAD_LINKS.partnerUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="glass-bento group flex flex-col justify-between p-5 transition hover:-translate-y-0.5 hover:shadow-lg"
+              className="glass-bento group flex items-center justify-between gap-3.5 p-3.5 transition hover:-translate-y-0.5 hover:shadow-lg sm:p-4"
             >
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D4F268]/60 px-3 py-1 text-[11px] font-bold text-[#141312]">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#D4F268]/60 px-2.5 py-0.5 text-[10px] font-bold text-[#141312]">
                   <Sparkles className="h-3 w-3" />
                   Featured Partner
                 </span>
-                <h4 className="font-display mt-3 text-lg font-bold text-[#141312] dark:text-[#F6F3EE]">
+                <h4 className="font-display mt-1.5 truncate text-sm font-bold text-[#141312] dark:text-[#F6F3EE] sm:text-base">
                   {GUMROAD_LINKS.partnerTitle}
                 </h4>
-                <p className="mt-2 text-xs leading-relaxed text-[#5C5852] dark:text-[#B9B2A8]">
+                <p className="truncate text-[11px] text-[#5C5852] dark:text-[#B9B2A8]">
                   {GUMROAD_LINKS.partnerSubtitle}
                 </p>
               </div>
-
-              <div className="mt-4 flex items-center justify-between border-t border-black/6 pt-3 text-xs font-bold text-[#141312] dark:border-white/10 dark:text-[#D4F268]">
-                <span>Explore Partner Offer</span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/8 text-[#141312] dark:bg-white/10 dark:text-white">
-                  <ArrowUpRight className="h-4 w-4" />
-                </span>
-              </div>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/8 text-[#141312] dark:bg-white/10 dark:text-white">
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
             </a>
           )}
         </div>
 
-        {/* Full-Width $49 Complete Reset Bundle Card */}
-        <a
-          href={GUMROAD_LINKS.templateBundle}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 flex flex-col justify-between gap-4 rounded-[28px] border border-black/10 bg-[#141312] p-5 text-[#FAF8F5] shadow-[0_14px_34px_rgba(20,19,18,0.16)] transition hover:-translate-y-0.5 hover:shadow-xl dark:border-white/12 dark:bg-[#1E1C1A] sm:flex-row sm:items-center sm:p-6"
-        >
-          <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#D4F268] px-3 py-1 text-[11px] font-extrabold text-[#141312]">
-                $49 · Complete Reset Bundle
+        {/* Full-Width Dark Anchor Card (Ownership-Aware) */}
+        {isProUnlocked && isGuideUnlocked ? (
+          <div className="mt-3 flex flex-col justify-between gap-4 rounded-[26px] border border-black/10 bg-[#141312] p-5 text-[#FAF8F5] shadow-[0_14px_34px_rgba(20,19,18,0.16)] dark:border-white/12 dark:bg-[#1E1C1A] sm:flex-row sm:items-center sm:p-6">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D4F268] px-3 py-1 text-[11px] font-extrabold text-[#141312]">
+                <Check className="h-3.5 w-3.5" />
+                <span>Complete Ecosystem Active</span>
               </span>
-              <span className="text-[11px] font-semibold text-white/65">
-                Best Value · Save $14+
-              </span>
+              <h4 className="font-display mt-2 text-lg font-bold text-white">
+                XeloFlow Pro + Income &amp; Wealth Playbook Unlocked
+              </h4>
+              <p className="mt-1 text-xs text-white/70">
+                All 5 Pro tools, printable PDFs, full .ics/.csv exports, and the interactive 4-track guide are active.
+              </p>
             </div>
-            <h4 className="font-display mt-2 text-lg font-bold text-white sm:text-xl">
-              Both Playbooks ($24 + $39) + Money OS Templates + Full XeloFlow Pro
-            </h4>
-            <p className="mt-1 text-xs leading-relaxed text-white/70">
-              Includes the 20-page Debt-Reset PDF, the 4-Track Interactive Income Guide, Notion/Sheets Money OS, and full XeloFlow Pro Unlock (.ics schedule, .csv export, all 6 Pro tools).
-            </p>
+            <a
+              href={guidePortalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#D4F268] px-5 py-3 text-xs font-extrabold text-[#141312] transition hover:brightness-95"
+            >
+              <span>Open Wealth Guide</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
           </div>
+        ) : !isProUnlocked && isGuideUnlocked ? (
+          <a
+            id="offer-bundle"
+            href={GUMROAD_LINKS.proExport}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 flex flex-col justify-between gap-4 rounded-[26px] border border-black/10 bg-[#141312] p-5 text-[#FAF8F5] shadow-[0_14px_34px_rgba(20,19,18,0.16)] transition hover:-translate-y-0.5 hover:shadow-xl dark:border-white/12 dark:bg-[#1E1C1A] sm:flex-row sm:items-center sm:p-6"
+          >
+            <div className="max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#D4F268] px-3 py-1 text-[11px] font-extrabold text-[#141312]">
+                  $29 · XeloFlow Pro Unlock
+                </span>
+                <span className="text-[11px] font-semibold text-white/65">
+                  Guide Unlocked · Add Cockpit Automation
+                </span>
+              </div>
+              <h4 className="font-display mt-2 text-lg font-bold text-white sm:text-xl">
+                Unlock All 5 Pro Cashflow Tools + Full Calendar &amp; CSV Exports
+              </h4>
+              <p className="mt-1 text-xs leading-relaxed text-white/70">
+                Includes Sinking Funds, Sub Kill-Switch scripts, Emergency Runway, Raise Reality Check, Payday Checklist, full .ics/.csv exports, and printable PDF.
+              </p>
+            </div>
 
-          <div className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#D4F268] px-5 py-3 text-xs font-extrabold text-[#141312] transition group-hover:scale-105">
-            <span>Get Complete Bundle ($49)</span>
-            <ArrowUpRight className="h-4 w-4" />
-          </div>
-        </a>
+            <div className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#D4F268] px-5 py-3 text-xs font-extrabold text-[#141312]">
+              <span>Unlock Pro ($29)</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </div>
+          </a>
+        ) : isProUnlocked && !isGuideUnlocked ? (
+          <a
+            id="offer-bundle"
+            href={GUMROAD_LINKS.incomeGuide}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 flex flex-col justify-between gap-4 rounded-[26px] border border-black/10 bg-[#141312] p-5 text-[#FAF8F5] shadow-[0_14px_34px_rgba(20,19,18,0.16)] transition hover:-translate-y-0.5 hover:shadow-xl dark:border-white/12 dark:bg-[#1E1C1A] sm:flex-row sm:items-center sm:p-6"
+          >
+            <div className="max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#D4F268] px-3 py-1 text-[11px] font-extrabold text-[#141312]">
+                  $39 · Income &amp; Wealth Playbook
+                </span>
+                <span className="text-[11px] font-semibold text-white/65">
+                  Pro Unlocked · Complete the System
+                </span>
+              </div>
+              <h4 className="font-display mt-2 text-lg font-bold text-white sm:text-xl">
+                Add Your First Extra $500–$1,000/mo &amp; Route Surplus Back Here
+              </h4>
+              <p className="mt-1 text-xs leading-relaxed text-white/70">
+                16-module interactive execution portal with outreach scripts, unit-economics math, and reverse income calculators.
+              </p>
+            </div>
+
+            <div className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#D4F268] px-5 py-3 text-xs font-extrabold text-[#141312]">
+              <span>Get Income Guide ($39)</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </div>
+          </a>
+        ) : (
+          <a
+            id="offer-bundle"
+            href={GUMROAD_LINKS.templateBundle}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 flex flex-col justify-between gap-4 rounded-[26px] border border-black/10 bg-[#141312] p-5 text-[#FAF8F5] shadow-[0_14px_34px_rgba(20,19,18,0.16)] transition hover:-translate-y-0.5 hover:shadow-xl dark:border-white/12 dark:bg-[#1E1C1A] sm:flex-row sm:items-center sm:p-6"
+          >
+            <div className="max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#D4F268] px-3 py-1 text-[11px] font-extrabold text-[#141312]">
+                  $59 · Complete Reset Bundle
+                </span>
+                <span className="text-[11px] font-semibold text-white/65">
+                  Best Value · Save $33
+                </span>
+              </div>
+              <h4 className="font-display mt-2 text-lg font-bold text-white sm:text-xl">
+                Both Playbooks ($24 + $39) + Full XeloFlow Pro ($29)
+              </h4>
+              <p className="mt-1 text-xs leading-relaxed text-white/70">
+                Includes the 20-page Debt-Reset PDF, the 4-Track Interactive Income Guide, and full XeloFlow Pro Unlock (.ics schedule, .csv export, printable PDF &amp; all 5 Pro tools).
+              </p>
+            </div>
+
+            <div className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#D4F268] px-5 py-3 text-xs font-extrabold text-[#141312]">
+              <span>Get Complete Bundle ($59)</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </div>
+          </a>
+        )}
       </section>
     </div>
   );

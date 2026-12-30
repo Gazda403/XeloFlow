@@ -2,6 +2,8 @@
 
 import {
   AlertTriangle,
+  ArrowUpRight,
+  BookOpen,
   Check,
   Pencil,
   Plus,
@@ -14,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { GUMROAD_LINKS } from '@/lib/brand';
 import {
   detectPaycheckBillCollision,
   type SubscriptionDrainSummary,
@@ -28,6 +31,7 @@ interface BillsManagerProps {
   totalDebtMinimums: number;
   availableCashPool: number;
   subscriptionDrain: SubscriptionDrainSummary;
+  hidePlaybookUpsell?: boolean;
   onAddBill: (bill: Omit<BillItem, 'id'>) => void;
   onUpdateBill: (id: string, patch: Partial<BillItem>) => void;
   onDeleteBill: (id: string) => void;
@@ -49,6 +53,7 @@ export function BillsManager({
   totalDebtMinimums,
   availableCashPool,
   subscriptionDrain,
+  hidePlaybookUpsell = false,
   onAddBill,
   onUpdateBill,
   onDeleteBill,
@@ -216,6 +221,32 @@ export function BillsManager({
             )}
           </button>
         </div>
+      )}
+
+      {/* Contextual Inline Offer: $24 Debt-Reset Playbook */}
+      {!hidePlaybookUpsell && (
+        <a
+          href={GUMROAD_LINKS.playbook}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-black/10 bg-white/75 px-3.5 py-2.5 transition hover:border-black/20 hover:bg-white dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#141312] text-[#D4F268]">
+              <BookOpen className="h-3.5 w-3.5" />
+            </span>
+            <p className="truncate text-xs font-semibold text-[#141312] dark:text-[#F6F3EE]">
+              The 2027 No-Spend &amp; Debt-Reset Playbook{' '}
+              <span className="hidden font-normal text-[#5C5852] dark:text-[#B9B2A8] sm:inline">
+                · Cancellation &amp; APR scripts
+              </span>
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D4F268] px-3 py-1 text-[11px] font-extrabold text-[#141312]">
+            <span>$24 PDF</span>
+            <ArrowUpRight className="h-3 w-3" />
+          </span>
+        </a>
       )}
 
       {/* Inline Add Bill Form */}

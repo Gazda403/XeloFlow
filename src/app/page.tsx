@@ -1,7 +1,7 @@
 'use client';
 
 import { domAnimation, LazyMotion, m } from 'framer-motion';
-import { LayoutGrid, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
+import { ArrowUpRight, LayoutGrid, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BillsManager } from '@/components/BillsManager';
 import { DebtSimulator } from '@/components/DebtSimulator';
@@ -22,7 +22,7 @@ import {
   exportLocalBackupJson,
   restoreLocalBackupJson,
 } from '@/lib/backupExport';
-import { BRAND } from '@/lib/brand';
+import { BRAND, GUMROAD_LINKS } from '@/lib/brand';
 import { computePlannerSummary, rebalanceSplitRatios } from '@/lib/calculations';
 import { createDefaultPlannerState, createDefaultScenarios } from '@/lib/defaultData';
 import { downloadFile } from '@/lib/icsExport';
@@ -502,42 +502,96 @@ export default function HomePage() {
           </m.section>
 
           {/* Cockpit vs Tools Tab Switcher */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex w-full rounded-full border border-white/80 bg-white/75 p-1.5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-[#1C1B19]/80 sm:w-auto">
-              <button
-                type="button"
-                onClick={() => setActiveView('cockpit')}
-                className={`flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold transition sm:flex-initial ${
-                  activeView === 'cockpit'
-                    ? 'bg-[#141312] text-white shadow-sm dark:bg-[#D4F268] dark:text-[#141312]'
-                    : 'text-[#5C5852] hover:text-[#141312] dark:text-[#B9B2A8]'
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span>Paycheck Cockpit</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveView('tools')}
-                className={`flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold transition sm:flex-initial ${
-                  activeView === 'tools'
-                    ? 'bg-[#141312] text-white shadow-sm dark:bg-[#D4F268] dark:text-[#141312]'
-                    : 'text-[#5C5852] hover:text-[#141312] dark:text-[#B9B2A8]'
-                }`}
-              >
-                <Wrench className="h-3.5 w-3.5" />
-                <span>Tools</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    activeView === 'tools'
-                      ? 'bg-[#D4F268] text-[#141312] dark:bg-[#141312] dark:text-[#D4F268]'
-                      : 'bg-black/8 text-[#141312] dark:bg-white/15 dark:text-white'
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex w-full rounded-full border border-white/80 bg-white/75 p-1.5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-[#1C1B19]/80 sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setActiveView('cockpit')}
+                  className={`flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold transition sm:flex-initial ${
+                    activeView === 'cockpit'
+                      ? 'bg-[#141312] text-white shadow-sm dark:bg-[#D4F268] dark:text-[#141312]'
+                      : 'text-[#5C5852] hover:text-[#141312] dark:text-[#B9B2A8]'
                   }`}
                 >
-                  6
-                </span>
-              </button>
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  <span>Paycheck Cockpit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('tools')}
+                  className={`flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold transition sm:flex-initial ${
+                    activeView === 'tools'
+                      ? 'bg-[#141312] text-white shadow-sm dark:bg-[#D4F268] dark:text-[#141312]'
+                      : 'text-[#5C5852] hover:text-[#141312] dark:text-[#B9B2A8]'
+                  }`}
+                >
+                  <Wrench className="h-3.5 w-3.5" />
+                  <span>Tools</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      activeView === 'tools'
+                        ? 'bg-[#D4F268] text-[#141312] dark:bg-[#141312] dark:text-[#D4F268]'
+                        : 'bg-black/8 text-[#141312] dark:bg-white/15 dark:text-white'
+                    }`}
+                  >
+                    6
+                  </span>
+                </button>
+              </div>
             </div>
+
+            {/* Single-Row Scrollable Quick Offer Chips */}
+            {!(isProUnlocked && isGuideUnlocked) && (
+              <div
+                aria-label="Quick toolkit offers"
+                className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5"
+              >
+                <a
+                  href={GUMROAD_LINKS.playbook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-black/10 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-[#141312] shadow-xs transition hover:bg-white dark:border-white/12 dark:bg-white/10 dark:text-[#F6F3EE]"
+                >
+                  <span>$24 Reset PDF</span>
+                  <ArrowUpRight className="h-3 w-3 opacity-70" />
+                </a>
+
+                {!isGuideUnlocked && (
+                  <a
+                    href={GUMROAD_LINKS.incomeGuide}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-black/10 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-[#141312] shadow-xs transition hover:bg-white dark:border-white/12 dark:bg-white/10 dark:text-[#F6F3EE]"
+                  >
+                    <span>$39 Wealth Guide</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-70" />
+                  </a>
+                )}
+
+                {!isProUnlocked && !isGuideUnlocked ? (
+                  <a
+                    href={GUMROAD_LINKS.templateBundle}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#141312] px-3 py-1.5 text-[11px] font-extrabold text-[#D4F268] shadow-xs transition hover:bg-[#2A2826]"
+                  >
+                    <span>$59 Bundle</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                ) : !isProUnlocked ? (
+                  <a
+                    href={GUMROAD_LINKS.proExport}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#141312] px-3 py-1.5 text-[11px] font-extrabold text-[#D4F268] shadow-xs transition hover:bg-[#2A2826]"
+                  >
+                    <span>$29 Pro Unlock</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                ) : null}
+              </div>
+            )}
           </div>
 
           {/* 4 Primary KPIs Always Above the Fold */}
@@ -615,6 +669,7 @@ export default function HomePage() {
                     totalDebtMinimums={summary.totalDebtMinimums}
                     availableCashPool={summary.availableCashPool}
                     subscriptionDrain={summary.subscriptionDrain}
+                    hidePlaybookUpsell={isProUnlocked && isGuideUnlocked}
                     onAddBill={handleAddBill}
                     onUpdateBill={handleUpdateBill}
                     onDeleteBill={handleDeleteBill}
@@ -664,6 +719,7 @@ export default function HomePage() {
                 state={state}
                 summary={summary}
                 isProUnlocked={isProUnlocked}
+                isGuideUnlocked={isGuideUnlocked}
                 onOpenExportModal={(mode) => setModalState({ open: true, mode })}
               />
             </>
