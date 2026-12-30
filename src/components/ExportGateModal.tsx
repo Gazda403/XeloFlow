@@ -194,21 +194,21 @@ export function ExportGateModal({
           </div>
         ) : (
           <>
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+            <div className="mt-6 flex flex-col items-center gap-2.5">
               <a
                 href={GUMROAD_LINKS.proExport}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#141312] px-5 text-sm font-bold text-[#D4F268] shadow-md transition hover:bg-[#2A2826] active:scale-[0.98] dark:bg-[#D4F268] dark:text-[#141312]"
+                className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#D4F268] px-6 text-sm font-extrabold text-[#141312] shadow-[0_10px_24px_rgba(212,242,104,0.35)] transition hover:brightness-95 active:scale-[0.98]"
               >
-                <FileText className="h-4 w-4" />
+                <Sparkles className="h-4 w-4 shrink-0" />
                 <span>Unlock Pro on Gumroad ($29)</span>
-                <ArrowUpRight className="h-4 w-4" />
+                <ArrowUpRight className="h-4 w-4 shrink-0" />
               </a>
               <button
                 type="button"
                 onClick={onClose}
-                className="h-12 rounded-full border border-black/12 bg-white px-5 text-sm font-semibold text-[#141312] transition hover:bg-black/5 dark:border-white/15 dark:bg-white/5 dark:text-[#F6F3EE]"
+                className="inline-flex h-9 items-center justify-center rounded-full px-4 text-xs font-semibold text-[#8A847C] transition hover:bg-black/5 hover:text-[#141312] dark:hover:bg-white/10 dark:hover:text-[#F6F3EE]"
               >
                 Keep Free Tier
               </button>
