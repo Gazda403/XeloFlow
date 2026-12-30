@@ -12,6 +12,7 @@ import { KpiSummaryStrip } from '@/components/KpiSummaryStrip';
 import { MobileDock } from '@/components/MobileDock';
 import { PaycheckInputs } from '@/components/PaycheckInputs';
 import { PrintPaycheckSheet } from '@/components/PrintPaycheckSheet';
+import { PromoSlideUp } from '@/components/PromoSlideUp';
 import { ScenarioBar } from '@/components/ScenarioBar';
 import { SmartSplitWizard } from '@/components/SmartSplitWizard';
 import { SplitAllocator } from '@/components/SplitAllocator';
@@ -45,6 +46,7 @@ const WISHLIST_STORAGE_KEY = 'xeloflow_wishlist_v1';
 const SUB_DECISIONS_STORAGE_KEY = 'xeloflow_sub_actions_v1';
 const PRO_UNLOCK_STORAGE_KEY = 'xeloflow_pro_v1';
 const PRO_LICENSE_STORAGE_KEY = 'xeloflow_pro_license_v1';
+const GUIDE_UNLOCKED_STORAGE_KEY = 'xeloflow_guide_unlocked_v1';
 
 const DEFAULT_SMART_PROFILE: SmartSplitProfile = {
   primaryGoal: 'balanced_life',
@@ -63,6 +65,7 @@ export default function HomePage() {
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
   const [subDecisions, setSubDecisions] = useState<Record<string, SubKillDecision>>({});
   const [isProUnlocked, setIsProUnlocked] = useState(false);
+  const [isGuideUnlocked, setIsGuideUnlocked] = useState(false);
 
   const [hydrated, setHydrated] = useState(false);
   const [isDark, setIsDark] = useState(false);
@@ -135,6 +138,11 @@ export default function HomePage() {
       const savedPro = window.localStorage.getItem(PRO_UNLOCK_STORAGE_KEY);
       if (savedPro === 'true') {
         setIsProUnlocked(true);
+      }
+
+      const savedGuide = window.localStorage.getItem(GUIDE_UNLOCKED_STORAGE_KEY);
+      if (savedGuide === 'true') {
+        setIsGuideUnlocked(true);
       }
 
       const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -276,6 +284,7 @@ export default function HomePage() {
         ok?: boolean;
         error?: string;
         verifiedAt?: string;
+        grantsGuide?: boolean;
       };
 
       if (!res.ok || !data.ok) {
@@ -288,8 +297,14 @@ export default function HomePage() {
       }
 
       setIsProUnlocked(true);
+      if (data.grantsGuide) {
+        setIsGuideUnlocked(true);
+      }
       try {
         window.localStorage.setItem(PRO_UNLOCK_STORAGE_KEY, 'true');
+        if (data.grantsGuide) {
+          window.localStorage.setItem(GUIDE_UNLOCKED_STORAGE_KEY, 'true');
+        }
         window.localStorage.setItem(
           PRO_LICENSE_STORAGE_KEY,
           JSON.stringify({
@@ -667,6 +682,12 @@ export default function HomePage() {
         </main>
 
         <MobileDock activeView={activeView} onSelectView={setActiveView} />
+
+        <PromoSlideUp
+          hasPro={isProUnlocked}
+          hasGuide={isGuideUnlocked}
+          ready={hydrated}
+        />
 
         <SmartSplitWizard
           isOpen={quizOpen}

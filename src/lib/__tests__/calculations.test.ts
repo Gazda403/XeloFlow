@@ -30,6 +30,15 @@ import {
   verifyGumroadLicense,
 } from '../gumroadVerify.ts';
 import { buildBackupPayload, parseAndRestoreBackupJson } from '../backupExport.ts';
+import {
+  PROMO_COOLDOWN_MS,
+  PROMO_COOLDOWN_TS_KEY,
+  PROMO_ROTATION_INDEX_KEY,
+  PROMO_SESSION_DISMISSED_KEY,
+  commitPromoImpression,
+  recordPromoDismissal,
+  selectPromoOffer,
+} from '../promoSlideUp.ts';
 
 test('getDaysUntilPayday enforces minimum of 1 day', () => {
   const ref = new Date(2026, 11, 27); // Dec 27, 2026
@@ -366,4 +375,146 @@ test('backupExport builds and restores XeloFlow JSON snapshot safely', () => {
   assert.equal(restored.get('xeloflow_planner_v1'), '{"paycheckAmount":3150}');
   assert.equal(restored.get('xeloflow_pro_v1'), 'true');
   assert.equal(parseAndRestoreBackupJson('{"invalid":true}', () => {}), false);
+});
+
+function createMemoryStorage() {
+  const map = new Map<string, string>();
+  return {
+    map,
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value);
+    },
+  };
+}
+
+test('promoSlideUp respects ownership tiers, session rotation, dismissal, and 3-day cooldown', () => {
+  const urls = {
+    templateUrl: 'https://gumroad.com/l/bundle',
+    proUrl: 'https://gumroad.com/l/pro',
+    playbookUrl: 'https://gumroad.com/l/playbook',
+    guideUrl: 'https://gumroad.com/l/guide',
+  };
+
+  // Full owner: never show
+  assert.equal(
+    selectPromoOffer({
+      hasPro: true,
+      hasGuide: true,
+      urls,
+      sessionStore: createMemoryStorage(),
+      localStore: createMemoryStorage(),
+    }),
+    null
+  );
+
+  // Free user rotates across bundle ($59) -> pro ($29) -> playbook ($24) across fresh sessions
+  const localStore = createMemoryStorage();
+  const s1 = createMemoryStorage();
+  const pick1 = selectPromoOffer({
+    hasPro: false,
+    hasGuide: false,
+    urls,
+    sessionStore: s1,
+    localStore,
+  });
+  assert.equal(pick1?.offer.id, 'bundle');
+  assert.equal(pick1?.offer.url, urls.templateUrl);
+  commitPromoImpression({ ...pick1!, sessionStore: s1, localStore });
+  assert.equal(localStore.getItem(PROMO_ROTATION_INDEX_KEY), '1');
+
+  // Dismissing in session 1 blocks showing again in the same session
+  recordPromoDismissal({ mode: pick1!.offer.mode, sessionStore: s1, localStore });
+  assert.equal(s1.getItem(PROMO_SESSION_DISMISSED_KEY), 'true');
+  assert.equal(
+    selectPromoOffer({
+      hasPro: false,
+      hasGuide: false,
+      urls,
+      sessionStore: s1,
+      localStore,
+    }),
+    null
+  );
+
+  // Fresh session 2 shows pro ($29), session 3 shows playbook ($24)
+  const s2 = createMemoryStorage();
+  const pick2 = selectPromoOffer({
+    hasPro: false,
+    hasGuide: false,
+    urls,
+    sessionStore: s2,
+    localStore,
+  });
+  assert.equal(pick2?.offer.id, 'pro');
+  commitPromoImpression({ ...pick2!, sessionStore: s2, localStore });
+
+  const s3 = createMemoryStorage();
+  const pick3 = selectPromoOffer({
+    hasPro: false,
+    hasGuide: false,
+    urls,
+    sessionStore: s3,
+    localStore,
+  });
+  assert.equal(pick3?.offer.id, 'playbook');
+
+  // Partial owner (hasPro && !hasGuide): ONLY pitches $39 guide with 3-day cooldown
+  const partialLocal = createMemoryStorage();
+  const pSession1 = createMemoryStorage();
+  const t0 = 1_700_000_000_000;
+  const guidePick = selectPromoOffer({
+    hasPro: true,
+    hasGuide: false,
+    urls,
+    sessionStore: pSession1,
+    localStore: partialLocal,
+    now: t0,
+  });
+  assert.equal(guidePick?.offer.id, 'guide');
+  assert.equal(guidePick?.offer.url, urls.guideUrl);
+
+  recordPromoDismissal({
+    mode: guidePick!.offer.mode,
+    sessionStore: pSession1,
+    localStore: partialLocal,
+    now: t0,
+  });
+  assert.equal(partialLocal.getItem(PROMO_COOLDOWN_TS_KEY), String(t0));
+
+  // New session within 3 days is suppressed by cooldown
+  assert.equal(
+    selectPromoOffer({
+      hasPro: true,
+      hasGuide: false,
+      urls,
+      sessionStore: createMemoryStorage(),
+      localStore: partialLocal,
+      now: t0 + PROMO_COOLDOWN_MS - 1000,
+    }),
+    null
+  );
+
+  // After 3 days cooldown expires, pitch returns
+  const afterCooldown = selectPromoOffer({
+    hasPro: true,
+    hasGuide: false,
+    urls,
+    sessionStore: createMemoryStorage(),
+    localStore: partialLocal,
+    now: t0 + PROMO_COOLDOWN_MS + 1,
+  });
+  assert.equal(afterCooldown?.offer.id, 'guide');
+
+  // Partial owner (!hasPro && hasGuide): ONLY pitches $29 pro
+  const onlyProPick = selectPromoOffer({
+    hasPro: false,
+    hasGuide: true,
+    urls,
+    sessionStore: createMemoryStorage(),
+    localStore: createMemoryStorage(),
+    now: t0,
+  });
+  assert.equal(onlyProPick?.offer.id, 'pro');
+  assert.equal(onlyProPick?.offer.url, urls.proUrl);
 });

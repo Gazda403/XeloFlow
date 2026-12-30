@@ -21,6 +21,7 @@ export interface VerifyLicenseResult {
   uses?: number;
   preview?: boolean;
   verifiedAt?: string;
+  matchedProductId?: string;
 }
 
 export async function verifyGumroadLicense(
@@ -111,6 +112,7 @@ export async function verifyGumroadLicense(
         status: 200,
         uses: data.uses ?? 1,
         verifiedAt: new Date().toISOString(),
+        matchedProductId: productId,
       };
     }
 

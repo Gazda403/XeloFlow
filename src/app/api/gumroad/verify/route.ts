@@ -12,11 +12,10 @@ export async function POST(request: Request) {
     );
   }
 
+  const bundleProductId = process.env.GUMROAD_BUNDLE_PRODUCT_ID?.trim();
   const result = await verifyGumroadLicense(body.licenseKey ?? '', {
     productId: process.env.GUMROAD_PRO_PRODUCT_ID,
-    extraProductIds: process.env.GUMROAD_BUNDLE_PRODUCT_ID
-      ? [process.env.GUMROAD_BUNDLE_PRODUCT_ID]
-      : [],
+    extraProductIds: bundleProductId ? [bundleProductId] : [],
     previewKey: process.env.PRO_PREVIEW_KEY,
     incrementUsesCount: true,
   });
@@ -33,5 +32,8 @@ export async function POST(request: Request) {
     uses: result.uses,
     preview: result.preview ?? false,
     verifiedAt: result.verifiedAt,
+    grantsGuide: Boolean(
+      bundleProductId && result.matchedProductId === bundleProductId
+    ),
   });
 }
