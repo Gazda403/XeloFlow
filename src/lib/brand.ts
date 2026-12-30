@@ -2,7 +2,7 @@ export const BRAND = {
   name: 'XeloFlow',
   tagline: 'Paycheck, Debt & Cashflow Cockpit',
   storageKey: 'xeloflow_planner_v1',
-  domain: 'https://xeloflow.com',
+  domain: 'https://www.xeloflow.com',
 } as const;
 
 export const GUMROAD_LINKS = {
