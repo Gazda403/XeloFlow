@@ -1,7 +1,16 @@
 'use client';
 
 import { domAnimation, LazyMotion, m } from 'framer-motion';
-import { ArrowUpRight, LayoutGrid, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
+import {
+  ArrowUpRight,
+  BookOpen,
+  KeyRound,
+  LayoutGrid,
+  ShieldCheck,
+  Sparkles,
+  Wrench,
+} from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BillsManager } from '@/components/BillsManager';
 import { DebtSimulator } from '@/components/DebtSimulator';
@@ -47,6 +56,7 @@ const SUB_DECISIONS_STORAGE_KEY = 'xeloflow_sub_actions_v1';
 const PRO_UNLOCK_STORAGE_KEY = 'xeloflow_pro_v1';
 const PRO_LICENSE_STORAGE_KEY = 'xeloflow_pro_license_v1';
 const GUIDE_UNLOCKED_STORAGE_KEY = 'xeloflow_guide_unlocked_v1';
+const GUIDE_LICENSE_STORAGE_KEY = 'xeloflow_guide_license_v1';
 
 const DEFAULT_SMART_PROFILE: SmartSplitProfile = {
   primaryGoal: 'balanced_life',
@@ -71,7 +81,7 @@ export default function HomePage() {
   const [isDark, setIsDark] = useState(false);
   const [modalState, setModalState] = useState<{
     open: boolean;
-    mode: 'pdf' | 'forecast' | 'tools';
+    mode: 'pdf' | 'forecast' | 'tools' | 'license';
   }>({ open: false, mode: 'pdf' });
 
   // Smart Split Quiz & Calculating Animation State
@@ -267,7 +277,12 @@ export default function HomePage() {
 
   const handleVerifyProLicense = async (
     rawCode: string
-  ): Promise<{ ok: boolean; error?: string }> => {
+  ): Promise<{
+    ok: boolean;
+    error?: string;
+    grantsPro?: boolean;
+    grantsGuide?: boolean;
+  }> => {
     const licenseKey = rawCode.trim();
     if (!licenseKey) {
       return { ok: false, error: 'Please enter your Gumroad license key.' };
@@ -284,6 +299,7 @@ export default function HomePage() {
         ok?: boolean;
         error?: string;
         verifiedAt?: string;
+        grantsPro?: boolean;
         grantsGuide?: boolean;
       };
 
@@ -292,30 +308,39 @@ export default function HomePage() {
           ok: false,
           error:
             data.error ||
-            'License key not found for XeloFlow Pro. Double-check your Gumroad receipt.',
+            'License key not recognized. Double-check your Gumroad receipt.',
         };
       }
 
-      setIsProUnlocked(true);
-      if (data.grantsGuide) {
+      const grantsPro = data.grantsPro ?? true;
+      const grantsGuide = Boolean(data.grantsGuide);
+      const verifiedAt = data.verifiedAt || new Date().toISOString();
+
+      if (grantsPro) {
+        setIsProUnlocked(true);
+      }
+      if (grantsGuide) {
         setIsGuideUnlocked(true);
       }
       try {
-        window.localStorage.setItem(PRO_UNLOCK_STORAGE_KEY, 'true');
-        if (data.grantsGuide) {
-          window.localStorage.setItem(GUIDE_UNLOCKED_STORAGE_KEY, 'true');
+        if (grantsPro) {
+          window.localStorage.setItem(PRO_UNLOCK_STORAGE_KEY, 'true');
+          window.localStorage.setItem(
+            PRO_LICENSE_STORAGE_KEY,
+            JSON.stringify({ key: licenseKey, verifiedAt })
+          );
         }
-        window.localStorage.setItem(
-          PRO_LICENSE_STORAGE_KEY,
-          JSON.stringify({
-            key: licenseKey,
-            verifiedAt: data.verifiedAt || new Date().toISOString(),
-          })
-        );
+        if (grantsGuide) {
+          window.localStorage.setItem(GUIDE_UNLOCKED_STORAGE_KEY, 'true');
+          window.localStorage.setItem(
+            GUIDE_LICENSE_STORAGE_KEY,
+            JSON.stringify({ key: licenseKey, verifiedAt })
+          );
+        }
       } catch {
         // Ignore storage quota errors
       }
-      return { ok: true };
+      return { ok: true, grantsPro, grantsGuide };
     } catch {
       return {
         ok: false,
@@ -448,9 +473,11 @@ export default function HomePage() {
           onCurrencyChange={(currency) => setState((prev) => ({ ...prev, currency }))}
           onResetDemo={handleResetDemo}
           onOpenExportModal={() => setModalState({ open: true, mode: 'pdf' })}
+          onOpenLicenseModal={() => setModalState({ open: true, mode: 'license' })}
           isDark={isDark}
           onToggleTheme={toggleTheme}
           isProUnlocked={isProUnlocked}
+          isGuideUnlocked={isGuideUnlocked}
           onToggleProMode={handleToggleProMode}
           onExportBackup={handleExportBackup}
           onRestoreBackup={handleRestoreBackup}
@@ -503,7 +530,7 @@ export default function HomePage() {
 
           {/* Cockpit vs Tools Tab Switcher */}
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="inline-flex w-full rounded-full border border-white/80 bg-white/75 p-1.5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-[#1C1B19]/80 sm:w-auto">
                 <button
                   type="button"
@@ -539,14 +566,34 @@ export default function HomePage() {
                   </span>
                 </button>
               </div>
+
+              {isGuideUnlocked && (
+                <Link
+                  href="/playbook"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-black/10 bg-[#D4F268] px-4 text-xs font-extrabold text-[#141312] shadow-sm transition hover:brightness-95 active:scale-95 sm:w-auto"
+                >
+                  <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                  <span>Open Income Playbook</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                </Link>
+              )}
             </div>
 
-            {/* Single-Row Scrollable Quick Offer Chips */}
+            {/* Single-Row Scrollable Quick Offer & Key Chips */}
             {!(isProUnlocked && isGuideUnlocked) && (
               <div
                 aria-label="Quick toolkit offers"
                 className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5"
               >
+                <button
+                  type="button"
+                  onClick={() => setModalState({ open: true, mode: 'license' })}
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-black/15 bg-white px-3 py-1.5 text-[11px] font-bold text-[#141312] shadow-xs transition hover:bg-[#D4F268]/40 dark:border-white/15 dark:bg-white/12 dark:text-[#F6F3EE]"
+                >
+                  <KeyRound className="h-3 w-3 shrink-0" />
+                  <span>Enter Key</span>
+                </button>
+
                 <a
                   href={GUMROAD_LINKS.playbook}
                   target="_blank"
@@ -758,6 +805,7 @@ export default function HomePage() {
           currency={state.currency}
           summary={summary}
           isProUnlocked={isProUnlocked}
+          isGuideUnlocked={isGuideUnlocked}
           onUnlockWithCode={handleVerifyProLicense}
           onClose={() => setModalState((prev) => ({ ...prev, open: false }))}
         />

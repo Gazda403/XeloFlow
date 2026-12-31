@@ -2,6 +2,7 @@
 
 import {
   ArrowUpRight,
+  BookOpen,
   Check,
   FileText,
   KeyRound,
@@ -10,6 +11,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { BRAND, GUMROAD_LINKS } from '@/lib/brand';
 import type { PlannerSummary } from '@/lib/calculations';
@@ -18,11 +20,17 @@ import type { CurrencyCode } from '@/types/planner';
 
 interface ExportGateModalProps {
   isOpen: boolean;
-  mode: 'pdf' | 'forecast' | 'tools';
+  mode: 'pdf' | 'forecast' | 'tools' | 'license';
   currency: CurrencyCode;
   summary: PlannerSummary;
   isProUnlocked: boolean;
-  onUnlockWithCode: (code: string) => Promise<{ ok: boolean; error?: string }>;
+  isGuideUnlocked: boolean;
+  onUnlockWithCode: (code: string) => Promise<{
+    ok: boolean;
+    error?: string;
+    grantsPro?: boolean;
+    grantsGuide?: boolean;
+  }>;
   onClose: () => void;
 }
 
@@ -32,16 +40,19 @@ export function ExportGateModal({
   currency,
   summary,
   isProUnlocked,
+  isGuideUnlocked,
   onUnlockWithCode,
   onClose,
 }: ExportGateModalProps) {
   const [licenseInput, setLicenseInput] = useState('');
   const [licenseError, setLicenseError] = useState('');
+  const [licenseNotice, setLicenseNotice] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setLicenseError('');
+    setLicenseNotice('');
     setIsVerifying(false);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -57,6 +68,7 @@ export function ExportGateModal({
     if (isVerifying) return;
     setIsVerifying(true);
     setLicenseError('');
+    setLicenseNotice('');
 
     const result = await onUnlockWithCode(licenseInput.trim());
     setIsVerifying(false);
@@ -64,7 +76,17 @@ export function ExportGateModal({
     if (result.ok) {
       setLicenseError('');
       setLicenseInput('');
-      onClose();
+      if (result.grantsGuide) {
+        setLicenseNotice(
+          result.grantsPro
+            ? 'Bundle verified! Both XeloFlow Pro and the Income & Wealth Playbook are unlocked.'
+            : 'Income & Wealth Playbook verified! Tap "Open Playbook" below anytime.'
+        );
+      } else if (mode === 'license') {
+        setLicenseNotice('XeloFlow Pro verified! All 5 Pro tools and PDF export are unlocked.');
+      } else {
+        onClose();
+      }
     } else {
       setLicenseError(
         result.error || 'Invalid license key. Check your Gumroad receipt.'
@@ -104,7 +126,9 @@ export function ExportGateModal({
           id="export-modal-title"
           className="font-display mt-4 text-2xl font-bold tracking-tight text-[#141312] dark:text-[#F6F3EE]"
         >
-          {isProUnlocked
+          {mode === 'license'
+            ? 'Activate Your Gumroad License'
+            : isProUnlocked
             ? 'Print Your Clean 1-Page Paycheck Sheet'
             : mode === 'tools'
             ? 'Unlock All 5 Pro Cashflow Tools + PDF Export'
@@ -113,7 +137,9 @@ export function ExportGateModal({
             : 'Export Clean 1-Page PDF Paycheck Plan'}
         </h2>
         <p className="mt-1.5 text-sm text-[#5C5852] dark:text-[#B9B2A8]">
-          {isProUnlocked
+          {mode === 'license'
+            ? 'Enter a license key from XeloFlow Pro ($29), Income & Wealth Playbook ($39), or the Complete Reset Bundle ($59).'
+            : isProUnlocked
             ? 'Your Pro Pack is active! Print or save your clean 1-page paycheck plan directly to PDF.'
             : 'Unlock Sinking Fund Splitter, Subscription Kill-Switch Scripts, Emergency Runway, Raise Reality Check, Payday Checklist, full .ics/.csv exports, and printable PDF.'}
         </p>
@@ -174,7 +200,7 @@ export function ExportGateModal({
         </div>
 
         {/* Actions */}
-        {isProUnlocked ? (
+        {isProUnlocked && mode !== 'license' ? (
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
             <button
               type="button"
@@ -194,27 +220,51 @@ export function ExportGateModal({
           </div>
         ) : (
           <>
-            <div className="mt-6 flex flex-col items-center gap-2.5">
-              <a
-                href={GUMROAD_LINKS.proExport}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#D4F268] px-6 text-sm font-extrabold text-[#141312] shadow-[0_10px_24px_rgba(212,242,104,0.35)] transition hover:brightness-95 active:scale-[0.98]"
-              >
-                <Sparkles className="h-4 w-4 shrink-0" />
-                <span>Unlock Pro on Gumroad ($29)</span>
-                <ArrowUpRight className="h-4 w-4 shrink-0" />
-              </a>
-              <button
-                type="button"
-                onClick={onClose}
-                className="inline-flex h-9 items-center justify-center rounded-full px-4 text-xs font-semibold text-[#8A847C] transition hover:bg-black/5 hover:text-[#141312] dark:hover:bg-white/10 dark:hover:text-[#F6F3EE]"
-              >
-                Keep Free Tier
-              </button>
-            </div>
+            {!isProUnlocked && (
+              <div className="mt-6 flex flex-col items-center gap-2.5">
+                <a
+                  href={GUMROAD_LINKS.proExport}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-[#D4F268] px-6 text-sm font-extrabold text-[#141312] shadow-[0_10px_24px_rgba(212,242,104,0.35)] transition hover:brightness-95 active:scale-[0.98]"
+                >
+                  <Sparkles className="h-4 w-4 shrink-0" />
+                  <span>Unlock Pro on Gumroad ($29)</span>
+                  <ArrowUpRight className="h-4 w-4 shrink-0" />
+                </a>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex h-9 items-center justify-center rounded-full px-4 text-xs font-semibold text-[#8A847C] transition hover:bg-black/5 hover:text-[#141312] dark:hover:bg-white/10 dark:hover:text-[#F6F3EE]"
+                >
+                  Keep Free Tier
+                </button>
+              </div>
+            )}
 
-            {/* Gumroad License Key Verification */}
+            {/* Direct Shortcut if Income Playbook is Already Unlocked */}
+            {isGuideUnlocked && (
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 dark:border-[#D4F268]/30 dark:bg-[#D4F268]/10">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#141312] dark:text-[#F6F3EE]">
+                    Income &amp; Wealth Playbook Unlocked
+                  </p>
+                  <p className="text-[11px] text-[#5C5852] dark:text-[#B9B2A8]">
+                    Access all 4 tracks &amp; calculators directly inside XeloFlow.
+                  </p>
+                </div>
+                <Link
+                  href="/playbook"
+                  onClick={onClose}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#141312] px-4 py-2 text-xs font-extrabold text-[#D4F268] transition hover:bg-[#2A2826]"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span>Open Playbook</span>
+                </Link>
+              </div>
+            )}
+
+            {/* Gumroad License Key Verification (Pro $29, Playbook $39, or Bundle $59) */}
             <form
               onSubmit={handleUnlockSubmit}
               className="mt-4 border-t border-black/8 pt-4 dark:border-white/10"
@@ -224,7 +274,9 @@ export function ExportGateModal({
                 className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8A847C]"
               >
                 <KeyRound className="h-3 w-3" />
-                <span>Already have a Gumroad Pro key? Enter it to verify &amp; unlock:</span>
+                <span>
+                  Have a Gumroad key? (Pro $29, Income Playbook $39, or Bundle $59):
+                </span>
               </label>
               <div className="mt-2 flex gap-2">
                 <input
@@ -233,7 +285,7 @@ export function ExportGateModal({
                   value={licenseInput}
                   disabled={isVerifying}
                   onChange={(e) => setLicenseInput(e.target.value)}
-                  placeholder="Enter Gumroad license key"
+                  placeholder="Paste Gumroad license key"
                   className="h-10 flex-1 rounded-full border border-black/12 bg-white px-3.5 text-xs font-semibold text-[#141312] outline-none disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-white"
                 />
                 <button
@@ -260,6 +312,11 @@ export function ExportGateModal({
                   className="mt-1.5 text-[11px] font-semibold text-red-600 dark:text-red-400"
                 >
                   {licenseError}
+                </p>
+              )}
+              {licenseNotice && (
+                <p className="mt-1.5 text-[11px] font-semibold text-emerald-700 dark:text-[#D4F268]">
+                  {licenseNotice}
                 </p>
               )}
             </form>

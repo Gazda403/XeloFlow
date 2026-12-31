@@ -8,6 +8,7 @@ export const XELOFLOW_BACKUP_KEYS = [
   'xeloflow_pro_v1',
   'xeloflow_pro_license_v1',
   'xeloflow_guide_unlocked_v1',
+  'xeloflow_guide_license_v1',
   'xeloflow_theme_v1',
 ] as const;
 

@@ -11,6 +11,7 @@ import {
   Lock,
   Sparkles,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { IntegrationsPanel } from '@/components/IntegrationsPanel';
 import { BRAND, GUMROAD_LINKS } from '@/lib/brand';
@@ -65,9 +66,6 @@ export function UpsellStrip({
   onOpenExportModal,
 }: UpsellStripProps) {
   const [copied, setCopied] = useState(false);
-
-  const guidePortalUrl =
-    process.env.NEXT_PUBLIC_GUIDE_PORTAL_URL || 'https://tfp-blue.vercel.app';
 
   const handleCopy = async () => {
     const text = buildClipboardSummary(state, summary, state.currency);
@@ -318,45 +316,76 @@ export function UpsellStrip({
             </a>
           )}
 
-          {/* Card 2: Compact $39 Interactive Guide Row (Swaps to Open Guide if owned) */}
-          <a
-            id="offer-guide"
-            href={isGuideUnlocked ? guidePortalUrl : GUMROAD_LINKS.incomeGuide}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="glass-bento group flex items-center justify-between gap-3.5 p-3.5 transition hover:-translate-y-0.5 hover:shadow-lg sm:p-4"
-          >
-            <div className="flex min-w-0 items-center gap-3.5">
-              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#22201E] sm:h-16 sm:w-16">
-                <img
-                  src="/images/money-os-mockup.jpg"
-                  alt="XeloFlow Income and Wealth Playbook Interactive Guide mockup"
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                />
-              </div>
-              <div className="min-w-0">
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#5C5852] dark:text-[#B9B2A8]">
-                  <FileSpreadsheet className="h-3 w-3 shrink-0 text-[#141312] dark:text-[#D4F268]" />
-                  <span>
-                    {isGuideUnlocked ? 'Unlocked · 4-Track Portal' : '4-Track Portal · 16 Modules'}
+          {/* Card 2: Compact $39 Interactive Guide Row (Swaps to /playbook if owned) */}
+          {isGuideUnlocked ? (
+            <Link
+              id="offer-guide"
+              href="/playbook"
+              className="glass-bento group flex items-center justify-between gap-3.5 p-3.5 transition hover:-translate-y-0.5 hover:shadow-lg sm:p-4"
+            >
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#22201E] sm:h-16 sm:w-16">
+                  <img
+                    src="/images/money-os-mockup.jpg"
+                    alt="XeloFlow Income and Wealth Playbook Interactive Guide mockup"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-[#D4F268]">
+                    <FileSpreadsheet className="h-3 w-3 shrink-0" />
+                    <span>Unlocked · 4-Track Portal</span>
                   </span>
-                </span>
-                <h4 className="font-display truncate text-sm font-bold text-[#141312] dark:text-[#F6F3EE] sm:text-base">
-                  XeloFlow Income &amp; Wealth Playbook
-                </h4>
-                <p className="truncate text-[11px] text-[#5C5852] dark:text-[#B9B2A8]">
-                  {isGuideUnlocked
-                    ? 'Open your interactive portal, scripts & calculators.'
-                    : 'Earn +$500–$1k/mo with calculators & script vault.'}
-                </p>
+                  <h4 className="font-display truncate text-sm font-bold text-[#141312] dark:text-[#F6F3EE] sm:text-base">
+                    XeloFlow Income &amp; Wealth Playbook
+                  </h4>
+                  <p className="truncate text-[11px] text-[#5C5852] dark:text-[#B9B2A8]">
+                    Open your interactive portal, scripts &amp; calculators.
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D4F268] px-3.5 py-2 text-xs font-extrabold text-[#141312] transition group-hover:brightness-95">
-              <span>{isGuideUnlocked ? 'Open' : '$39'}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </span>
-          </a>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D4F268] px-3.5 py-2 text-xs font-extrabold text-[#141312] transition group-hover:brightness-95">
+                <span>Open</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+          ) : (
+            <a
+              id="offer-guide"
+              href={GUMROAD_LINKS.incomeGuide}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="glass-bento group flex items-center justify-between gap-3.5 p-3.5 transition hover:-translate-y-0.5 hover:shadow-lg sm:p-4"
+            >
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#22201E] sm:h-16 sm:w-16">
+                  <img
+                    src="/images/money-os-mockup.jpg"
+                    alt="XeloFlow Income and Wealth Playbook Interactive Guide mockup"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#5C5852] dark:text-[#B9B2A8]">
+                    <FileSpreadsheet className="h-3 w-3 shrink-0 text-[#141312] dark:text-[#D4F268]" />
+                    <span>4-Track Portal · 16 Modules</span>
+                  </span>
+                  <h4 className="font-display truncate text-sm font-bold text-[#141312] dark:text-[#F6F3EE] sm:text-base">
+                    XeloFlow Income &amp; Wealth Playbook
+                  </h4>
+                  <p className="truncate text-[11px] text-[#5C5852] dark:text-[#B9B2A8]">
+                    Earn +$500–$1k/mo with calculators &amp; script vault.
+                  </p>
+                </div>
+              </div>
+
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D4F268] px-3.5 py-2 text-xs font-extrabold text-[#141312] transition group-hover:brightness-95">
+                <span>$39</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </a>
+          )}
 
           {/* Card 3: Conditional Future Partner Slot */}
           {showPartner && (
@@ -400,15 +429,13 @@ export function UpsellStrip({
                 All 5 Pro tools, printable PDFs, full .ics/.csv exports, and the interactive 4-track guide are active.
               </p>
             </div>
-            <a
-              href={guidePortalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/playbook"
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#D4F268] px-5 py-3 text-xs font-extrabold text-[#141312] transition hover:brightness-95"
             >
               <span>Open Wealth Guide</span>
               <ArrowUpRight className="h-4 w-4" />
-            </a>
+            </Link>
           </div>
         ) : !isProUnlocked && isGuideUnlocked ? (
           <a

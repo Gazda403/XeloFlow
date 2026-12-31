@@ -1,15 +1,19 @@
 'use client';
 
 import {
+  ArrowUpRight,
+  BookOpen,
   Crown,
   Download,
   FileUp,
   HardDriveDownload,
+  KeyRound,
   Moon,
   MoreHorizontal,
   RotateCcw,
   Sun,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { BRAND } from '@/lib/brand';
 import type { CurrencyCode } from '@/types/planner';
@@ -19,9 +23,11 @@ interface HeaderProps {
   onCurrencyChange: (currency: CurrencyCode) => void;
   onResetDemo: () => void;
   onOpenExportModal: () => void;
+  onOpenLicenseModal: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
   isProUnlocked: boolean;
+  isGuideUnlocked: boolean;
   onToggleProMode: () => void;
   onExportBackup: () => void;
   onRestoreBackup: (rawJson: string) => boolean;
@@ -38,9 +44,11 @@ export function Header({
   onCurrencyChange,
   onResetDemo,
   onOpenExportModal,
+  onOpenLicenseModal,
   isDark,
   onToggleTheme,
   isProUnlocked,
+  isGuideUnlocked,
   onToggleProMode,
   onExportBackup,
   onRestoreBackup,
@@ -151,13 +159,13 @@ export function Header({
               aria-label="Navbar menu"
               aria-expanded={menuOpen}
               className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition hover:bg-white active:scale-95 sm:h-10 sm:w-10 ${
-                isProUnlocked
+                isProUnlocked || isGuideUnlocked
                   ? 'border-[#141312] bg-[#D4F268] text-[#141312]'
                   : 'border-black/10 bg-white/80 text-[#141312] dark:border-white/15 dark:bg-white/10 dark:text-[#F6F3EE]'
               }`}
             >
               <MoreHorizontal className="h-4 w-4" />
-              {isProUnlocked && (
+              {(isProUnlocked || isGuideUnlocked) && (
                 <span
                   aria-hidden="true"
                   className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-white bg-[#141312]"
@@ -176,6 +184,34 @@ export function Header({
 
             {menuOpen && (
               <div className="absolute right-0 mt-2 w-60 origin-top-right rounded-2xl border border-black/10 bg-white/95 p-2 shadow-xl backdrop-blur-2xl dark:border-white/15 dark:bg-[#1E1D1B]/95">
+                {isGuideUnlocked && (
+                  <Link
+                    href="/playbook"
+                    onClick={() => setMenuOpen(false)}
+                    className="mb-1 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-[#D4F268] px-3 py-2 text-left text-xs font-extrabold text-[#141312] transition hover:brightness-95"
+                  >
+                    <span className="flex items-center gap-2">
+                      <BookOpen className="h-4 w-4 shrink-0" />
+                      <span>Open Income Playbook</span>
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                  </Link>
+                )}
+
+                {!(isProUnlocked && isGuideUnlocked) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenLicenseModal();
+                    }}
+                    className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold text-[#141312] transition hover:bg-black/5 dark:text-[#F6F3EE] dark:hover:bg-white/10"
+                  >
+                    <KeyRound className="h-4 w-4 shrink-0" />
+                    <span>Enter Gumroad License Key</span>
+                  </button>
+                )}
+
                 {SHOW_DEMO_PRO_SWITCH && (
                   <button
                     type="button"

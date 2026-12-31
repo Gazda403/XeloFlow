@@ -3,6 +3,8 @@ export const BRAND = {
   tagline: 'Paycheck, Debt & Cashflow Cockpit',
   storageKey: 'xeloflow_planner_v1',
   domain: 'https://www.xeloflow.com',
+  guidePortalUrl:
+    process.env.NEXT_PUBLIC_GUIDE_PORTAL_URL?.trim() || 'https://tfp-blue.vercel.app',
 } as const;
 
 export const GUMROAD_LINKS = {

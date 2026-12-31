@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
-import { verifyGumroadLicense } from '@/lib/gumroadVerify';
+import {
+  DEFAULT_GUMROAD_PRO_PRODUCT_ID,
+  verifyGumroadLicense,
+} from '@/lib/gumroadVerify';
 
 export async function POST(request: Request) {
   let body: { licenseKey?: string };
@@ -12,10 +15,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const bundleProductId = process.env.GUMROAD_BUNDLE_PRODUCT_ID?.trim();
+  const proProductId =
+    process.env.GUMROAD_PRO_PRODUCT_ID?.trim() || DEFAULT_GUMROAD_PRO_PRODUCT_ID;
+  const guideProductId = process.env.GUMROAD_GUIDE_PRODUCT_ID?.trim() || '';
+  const bundleProductId = process.env.GUMROAD_BUNDLE_PRODUCT_ID?.trim() || '';
+
+  const extraProductIds = [guideProductId, bundleProductId].filter(Boolean);
+
   const result = await verifyGumroadLicense(body.licenseKey ?? '', {
-    productId: process.env.GUMROAD_PRO_PRODUCT_ID,
-    extraProductIds: bundleProductId ? [bundleProductId] : [],
+    productId: proProductId,
+    extraProductIds,
     previewKey: process.env.PRO_PREVIEW_KEY,
     incrementUsesCount: true,
   });
@@ -27,13 +36,23 @@ export async function POST(request: Request) {
     );
   }
 
+  const matchedId = result.matchedProductId?.trim() || '';
+  const grantsPro = Boolean(
+    result.preview ||
+      matchedId === proProductId ||
+      (bundleProductId && matchedId === bundleProductId)
+  );
+  const grantsGuide = Boolean(
+    (guideProductId && matchedId === guideProductId) ||
+      (bundleProductId && matchedId === bundleProductId)
+  );
+
   return NextResponse.json({
     ok: true,
     uses: result.uses,
     preview: result.preview ?? false,
     verifiedAt: result.verifiedAt,
-    grantsGuide: Boolean(
-      bundleProductId && result.matchedProductId === bundleProductId
-    ),
+    grantsPro,
+    grantsGuide,
   });
 }
